@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffd43b">
+<title>Sleeper Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: game-day call sheet, terse, peer to peer
+   IDEA: a coordinator's laminated play-call card; every league is one called block
+   PICTURE: the league board itself, blocks with a coloured window tab, stat cells and issue chips
+   COLOUR and TYPE: highlighter yellow band, sheet black rules, red-zone red for urgent; Barlow Condensed over Barlow
+   LAYOUT: yellow header with username, plan strip, tabs, then the board; one column on phones, a grid above 640px */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4ef,#101113);--card:light-dark(#fff,#1a1c1f);--ink:light-dark(#0e0f11,#efefe9);--mute:light-dark(#54585f,#a6aab0);--rule:light-dark(#0e0f11,#43464c);--line:light-dark(#dcdcd4,#2b2e33);--hi:#ffd43b;--hink:#0e0f11;--on:light-dark(#fff,#0e0f11);--red:light-dark(#c9271c,#ff6a5f);--org:light-dark(#a95300,#ffab57);--grn:light-dark(#11703d,#4fd38f);--blu:light-dark(#1c4bd1,#8db0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+a{color:inherit}button,input{font:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.btn{min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink)}.btn:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.mut{color:var(--mute)}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hd{background:var(--hi);color:var(--hink);border-bottom:4px solid var(--hink)}
+.hdin{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between;padding-block:22px 18px}
+.hd h1{font-size:clamp(36px,6vw,52px);font-weight:800}
+.hd p{margin:4px 0 0;font-weight:600}
+#f{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 320px;max-width:540px}
+#u{flex:1 1 180px;min-height:44px;font-size:16px;padding:0 12px;border:2px solid var(--hink);border-radius:4px;background:#fff;color:#0e0f11}
+#go{background:var(--hink);color:var(--hi);border-color:var(--hink)}
+.fine{flex:1 1 100%;margin:0;font-size:13px;color:#2a2a2a}
+#err{flex:1 1 100%;margin:0;font-weight:700;color:#8a1209}#err:empty{display:none}
+</style>
+<header class="hd"><div class="wrap hdin">
+ <div><h1>Command Center</h1><p>Every Sleeper league on one call sheet</p></div>
+ <form id="f" autocomplete="off">
+  <label for="u" class="sr">Sleeper username</label>
+  <input id="u" name="u" placeholder="Your Sleeper username" autocapitalize="none" spellcheck="false" required>
+  <button class="btn" id="go">Connect</button>
+  <p class="fine">Read-only. No password. Reads Sleeper's public API from your browser.</p>
+  <p id="err" role="alert"></p>
+ </form>
+</div></header>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-block:14px;border-bottom:2px solid var(--rule)}
+#st b{font-family:'Barlow Condensed',Barlow,sans-serif;font-size:20px}#st small{display:block;color:var(--mute);font-size:13px}
+.plan{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.plan>span{font-size:13px;color:var(--mute)}
+.pill{font-size:13px;font-weight:700;padding:4px 10px;border-radius:3px;background:var(--hi);color:#0e0f11}
+.seg{display:flex;border:2px solid var(--rule);border-radius:4px;overflow:hidden}
+.seg button{min-height:44px;padding:0 12px;border:0;border-left:2px solid var(--rule);background:transparent;color:var(--ink);font-weight:700;cursor:pointer}
+.seg button:first-child{border-left:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.note{margin:16px 0 0;padding:12px 14px;border:2px solid var(--rule);border-left:10px solid var(--red);background:var(--card);border-radius:4px}
+.tabs{display:flex;gap:4px;margin-top:18px;border-bottom:2px solid var(--rule);overflow-x:auto}
+.tabs a{flex:none;padding:10px 14px 8px;text-decoration:none;font:700 21px/1 'Barlow Condensed',sans-serif;border-bottom:6px solid transparent;margin-bottom:-2px}
+.tabs a[aria-current=page]{border-color:var(--red)}
+@media(max-width:600px){.tabs a{font-size:19px;padding:10px 9px 8px}}
+.tabs b{display:inline-block;min-width:22px;padding:2px 6px;margin-left:6px;background:var(--red);color:#fff;border-radius:3px;font-size:14px;text-align:center;vertical-align:2px}
+</style>
+<div class="wrap">
+ <div class="bar">
+  <div id="st" role="status" aria-live="polite"><b>Loading</b></div>
+  <div class="plan"><span class="pill" id="beta">Free beta · every league unlocked</span><button class="btn ghost" type="button" id="share">Share the beta</button><span id="pv" class="plan"><span>Preview a plan</span>
+   <div class="seg" id="seg"><button type="button" data-t="free">Free</button><button type="button" data-t="pass">Season Pass</button><button type="button" data-t="grinder">Grinder</button></div>
+   <button class="btn ghost" type="button" data-plans>Plans</button></span>
+   <button class="btn ghost" type="button" id="rf" hidden>Refresh</button>
+  </div>
+ </div>
+ <div id="note"></div>
+ <nav class="tabs" aria-label="Views"><a href="#board" data-v="board">Board</a><a href="#queue" data-v="queue">Move queue<b id="qn" hidden></b></a><a href="#exposure" data-v="exposure">Exposure</a></nav>
+
+<style>
+.lead{font:700 clamp(24px,3.6vw,32px)/1.1 'Barlow Condensed',sans-serif;margin:22px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px;padding-block:16px 28px;align-items:start}
+.blk{background:var(--card);border:2px solid var(--rule);border-radius:6px;overflow:hidden}
+.wt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 14px;font:800 24px/1.1 'Barlow Condensed',sans-serif;border-bottom:2px solid var(--rule)}
+.wt small{font:600 13px/1.2 Barlow,sans-serif;text-align:right}
+.w-Contend{background:var(--grn);color:var(--on)}.w-Sell{background:var(--red);color:var(--on)}.w-Retool{background:var(--hi);color:#0e0f11}.w-Build{background:var(--blu);color:var(--on)}.w-Win{background:var(--ink);color:var(--bg)}
+.w-Lock{background:repeating-linear-gradient(135deg,var(--line) 0 8px,transparent 8px 16px);color:var(--ink)}
+.bd{padding:14px 16px 16px;display:grid;gap:12px}
+.bd h3{font-size:27px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:2px solid var(--rule);border-radius:4px}
+.stats div{padding:6px 10px;border-left:2px solid var(--rule)}.stats div:first-child{border-left:0}
+.stats b{display:block;font:800 30px/1 'Barlow Condensed',sans-serif}.stats span{font-size:13px;color:var(--mute)}
+.why{margin:0;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;font-weight:700;padding:2px 8px;border-radius:3px;border:2px solid currentColor;white-space:nowrap}
+.s3{color:var(--red)}.s2{color:var(--org)}.s1{color:var(--blu)}.ok{color:var(--grn)}
+details{border-top:2px solid var(--line);padding-top:4px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.iss{list-style:none;margin:4px 0 12px;padding:0;display:grid;gap:8px}
+.iss li{padding:8px 10px;border-left:5px solid currentColor;background:var(--bg);border-radius:0 4px 4px 0}
+.iss strong{display:block;color:var(--ink)}.iss span{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--rule);padding:6px 6px 6px 0}
+td{border-bottom:1px solid var(--line);padding:7px 6px 7px 0;vertical-align:top}
+.n{text-align:right;white-space:nowrap}
+.tag{font-size:12px;font-weight:700;color:var(--red);white-space:nowrap}
+.go{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration-thickness:2px;text-underline-offset:3px}
+.empty{padding:28px 0}
+</style>
+ <main id="view"></main>
+
+<style>
+.q{list-style:none;padding:0;margin:16px 0 28px;display:grid;gap:10px}
+.q li{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:0 14px;background:var(--card);border:2px solid var(--rule);border-radius:6px;overflow:hidden;align-items:center}
+.q .b8{align-self:stretch;background:currentColor}
+.q .tx{padding:10px 0}.q .tx em{display:block;font:700 15px/1.2 'Barlow Condensed',sans-serif;font-style:normal;color:var(--mute)}
+.q .tx strong{display:block;font-size:17px}.q .tx span{font-size:14px;color:var(--mute)}
+.q .act{display:flex;gap:8px;align-items:center;padding-right:12px;flex-wrap:wrap}
+.ck{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:700;cursor:pointer}.ck input{width:22px;height:22px;accent-color:var(--grn)}
+.q li.done{opacity:.55}.q li.done strong{text-decoration:line-through}
+@media(max-width:600px){.q li{grid-template-columns:8px minmax(0,1fr)}.q .act{grid-column:2;padding:0 0 10px}}
+.mrow{display:flex;align-items:center;gap:8px}.meter{flex:1;height:12px;background:var(--line);border-radius:2px;overflow:hidden;min-width:70px;max-width:220px}.meter i{display:block;height:100%;background:var(--ink)}
+.watch{margin:12px 0;padding:10px 14px;border:2px solid var(--org);border-radius:4px;background:var(--card)}
+.xl{list-style:none;padding:0;margin:12px 0 28px;border-top:2px solid var(--rule)}
+.xl li{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,280px);gap:6px 20px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.xl small{display:block;color:var(--mute);font-size:13px}.xl .how span{font-size:14px;white-space:nowrap}
+@media(max-width:600px){.xl li{grid-template-columns:minmax(0,1fr)}}
+.panel{margin:20px 0 28px;padding:20px;border:2px solid var(--rule);border-radius:6px;background:var(--card);max-width:640px}
+.panel p{margin:8px 0 14px}
+</style>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgb(0 0 0 / .55);display:none;align-items:center;justify-content:center;z-index:10;padding:12px}
+.sheet.on{display:flex}
+.pan{background:var(--card);color:var(--ink);border:2px solid var(--rule);border-radius:8px;max-width:780px;width:100%;max-height:92vh;overflow:auto;padding:20px}
+.ph{display:flex;justify-content:space-between;align-items:start;gap:12px}.ph h2{font-size:32px}
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.tier{border:2px solid var(--rule);border-radius:6px;padding:14px;position:relative}
+.tier.rec{border-color:var(--red);box-shadow:inset 0 8px 0 var(--red);padding-top:22px}
+.tier h3{font-size:24px}.tier .p{font:800 36px/1 'Barlow Condensed',sans-serif;margin:8px 0 4px}.tier .p small{font:600 14px Barlow,sans-serif;color:var(--mute)}
+.tier ul{padding-left:18px;margin:8px 0 0;font-size:14px}.tier li{margin:3px 0}
+.hon{padding:10px 12px;background:var(--hi);color:#0e0f11;border-radius:4px;font-weight:600}
+@media(max-width:640px){.tiers{grid-template-columns:1fr}}
+.ft{padding-block:20px 32px;border-top:2px solid var(--rule);font-size:13px;color:var(--mute)}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="pan">
+ <div class="ph"><h2 id="pt">Pay for the leagues you run</h2><button class="btn ghost" type="button" id="x">Close</button></div>
+ <p class="mut">One price a year, set by how many leagues you track.</p>
+ <div class="tiers">
+  <div class="tier"><h3>Free</h3><div class="p">$0</div><ul><li>2 leagues</li><li>League board and lineup check</li><li>Contend or sell call</li><li>Move queue</li></ul></div>
+  <div class="tier rec"><h3>Season Pass</h3><div class="p">$29.99<small> a year</small></div><ul><li>Up to 10 leagues</li><li>Everything in Free</li><li>Player exposure across leagues</li><li>Daily background refresh</li></ul></div>
+  <div class="tier"><h3>Grinder Pass</h3><div class="p">$49.99<small> a year</small></div><ul><li>Every league you run</li><li>Everything in Season Pass</li><li>Game-day push alerts</li><li>Hourly refresh on game days</li></ul></div>
+ </div>
+ <p class="hon">Run 1 or 2 leagues? Free covers you completely. Paying only makes sense once you outgrow it.</p>
+ <p class="mut">Free beta: payments are off and every tester gets full access. Use the plan switch to preview each tier.</p>
+</div></div>
+
+<footer class="wrap ft">Data from Sleeper's public API, read-only, used for a free non-commercial beta. Command Center is an independent prototype and is not affiliated with Sleeper. Players already locked for this week can't be moved.</footer>
+
+<script>
+{
+const API='https://api.sleeper.app/v1';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const TIERS={free:{name:'Free',cap:2,exp:false},pass:{name:'Season Pass',cap:10,exp:true},grinder:{name:'Grinder Pass',cap:Infinity,exp:true}};
+const OUT=['Out','IR','PUP','Sus','NA','COV','DNR'];
+const ELIG={FLEX:['RB','WR','TE'],WRRB_FLEX:['WR','RB'],REC_FLEX:['WR','TE'],SUPER_FLEX:['QB','RB','WR','TE'],IDP_FLEX:['DL','LB','DB']};
+const SLOT={FLEX:'Flex',SUPER_FLEX:'Superflex',WRRB_FLEX:'RB/WR flex',REC_FLEX:'WR/TE flex',IDP_FLEX:'IDP flex',DEF:'Defense'};
+const lab=x=>SLOT[x]||x;
+const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const BETA=true;
+let tier=BETA?'grinder':store.get('cc_tier','pass');if(!TIERS[tier])tier='pass';
+let csp=false;document.addEventListener('securitypolicyviolation',e=>{if(/sleeper/.test(e.blockedURI||''))csp=true});
+let M=null,mode='sample',busy=false;
+
+async function get(path){
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+ try{const r=await fetch(API+path,{signal:c.signal});if(r.status===429)throw new Error('Sleeper is rate limiting right now. Try again in a minute.');if(!r.ok){const e=new Error('Sleeper answered with an error ('+r.status+').');e.status=r.status;throw e}return await r.json()}
+ finally{clearTimeout(t)}
+}
+async function pool(items,n,fn){const out=new Array(items.length);let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k])}}));return out}
+const say=h=>{$('#st').innerHTML=h};
+
+async function players(){
+ const c=store.get('cc_players',null);if(c&&c.d===today()&&c.p)return c.p;
+ say('<b>Downloading the player list</b><small>About 5 MB, once a day, then cached on this device.</small>');
+ const all=await get('/players/nfl'),p={},keep=new Set(['QB','RB','WR','TE','K','DEF','DL','LB','DB']);
+ for(const id in all){const x=all[id];if(!x||!keep.has(x.position))continue;p[id]=[((x.first_name||'')+' '+(x.last_name||'')).trim()||id,x.position,x.team||'FA',x.age||null,x.injury_status||'',(x.fantasy_positions||[x.position]).join(',')]}
+ store.set('cc_players',{d:today(),p});return p;
+}
+
+function build(lg,rosters,mus,uid,P,inSeason){
+ const st=lg.settings||{};
+ const fmt=st.best_ball?'Best ball':st.type===2?'Dynasty':st.type===1?'Keeper':'Redraft';
+ const base={id:lg.league_id,name:lg.name||'Unnamed league',fmt,n:lg.total_rosters||rosters.length,link:lg.demo?'https://sleeper.com/':'https://sleeper.com/leagues/'+encodeURIComponent(lg.league_id)};
+ const me=(rosters||[]).find(r=>r.owner_id===uid||(r.co_owners||[]).includes(uid));
+ if(!me)return {...base,none:true,issues:[],roster:[],starters:[],lineup:[]};
+ const pf=r=>((r.settings&&r.settings.fpts)||0)+((r.settings&&r.settings.fpts_decimal)||0)/100;
+ const rank=[...rosters].sort((a,b)=>pf(b)-pf(a)).indexOf(me)+1,n=rosters.length;
+ const s=me.settings||{},w=s.wins||0,l=s.losses||0,t=s.ties||0,gp=w+l+t,wp=gp?(w+t/2)/gp:0;
+ const pts={};
+ mus.forEach(wk=>{const m=(wk||[]).find(x=>x.roster_id===me.roster_id);if(m&&m.players_points)for(const pid in m.players_points)(pts[pid]=pts[pid]||[]).push(+m.players_points[pid]||0)});
+ const avg=pid=>{const a=pts[pid];return a&&a.length>=2?a.reduce((x,y)=>x+y,0)/a.length:null};
+ const nm=pid=>P[pid]?P[pid][0]:'Player '+pid,inj=pid=>P[pid]?P[pid][4]:'';
+ const fits=(slot,pid)=>{const p=P[pid];if(!p)return false;const ok=ELIG[slot]||[slot];return p[5].split(',').some(x=>ok.includes(x))};
+ const slots=(lg.roster_positions||[]).filter(x=>x!=='BN'),starters=(me.starters||[]).slice(0,slots.length);
+ const held=new Set([...(me.reserve||[]),...(me.taxi||[])]);
+ const bench=(me.players||[]).filter(p=>!starters.includes(p)&&!held.has(p));
+ const healthy=bench.filter(p=>!OUT.includes(inj(p))&&inj(p)!=='Doubtful');
+ const used=new Set(),flag=new Set(),issues=[];
+ const best=slot=>{let b=null,ba=-1;healthy.forEach(p=>{if(used.has(p)||!fits(slot,p))return;const v=avg(p)||0;if(v>ba){ba=v;b=p}});if(b)used.add(b);return b};
+ const fill=b=>b?'Best healthy fit on your bench: '+nm(b)+(avg(b)!=null?', '+avg(b).toFixed(1)+' a week':'')+'.':'Nobody healthy on your bench fits this slot. Check waivers.';
+ if(inSeason&&fmt!=='Best ball'){
+  slots.forEach((slot,i)=>{const p=starters[i];
+   if(!p||p==='0'){flag.add(i);issues.push({sev:3,text:'Fill the empty '+lab(slot)+' slot',why:fill(best(slot))});return}
+   const j=inj(p);
+   if(OUT.includes(j)){flag.add(i);issues.push({sev:3,text:'Bench '+nm(p)+' ('+j+')',why:fill(best(slot))})}
+   else if(j==='Doubtful'){flag.add(i);issues.push({sev:2,text:'Line up a backup for '+nm(p)+' (Doubtful)',why:fill(best(slot))})}
+  });
+  const c=[];
+  slots.forEach((slot,i)=>{const p=starters[i];if(flag.has(i)||!p||p==='0')return;const sa=avg(p);if(sa==null)return;healthy.forEach(b=>{const ba=avg(b);if(fits(slot,b)&&ba!=null&&ba-sa>=3)c.push({i,slot,p,b,g:ba-sa})})});
+  c.sort((a,b)=>b.g-a.g);const si=new Set();
+  c.forEach(x=>{if(si.has(x.i)||used.has(x.b))return;si.add(x.i);used.add(x.b);issues.push({sev:1,text:'Start '+nm(x.b)+' over '+nm(x.p),why:lab(x.slot)+': '+x.g.toFixed(1)+' more points a week over the last '+mus.length+' weeks, in this league\'s scoring.'})});
+ }
+ issues.sort((a,b)=>b.sev-a.sev);
+ const ages=starters.filter(p=>P[p]&&P[p][3]).map(p=>P[p][3]),age=ages.length?ages.reduce((a,b)=>a+b,0)/ages.length:null;
+ const str=n>1?1-(rank-1)/(n-1):1,pr=ord(rank)+' of '+n+' in points scored';
+ let call,why;
+ if(fmt==='Best ball'){call='Win now';why='Best ball sets your lineup for you. '+pr+'.'}
+ else if(fmt==='Redraft'){call='Win now';why='Redraft, so only this season counts. '+pr+'.'}
+ else if(!inSeason){call=age>=27?'Sell':age!=null&&age<=24.5?'Build':'Retool';why='Offseason read from starter age alone'+(age?' ('+age.toFixed(1)+')':'')+'.'}
+ else if(str>=.67||(wp>=.6&&str>=.5)){call='Contend';why=pr+'. Buy starters for this run, even at a premium.'}
+ else if(str<=.34&&age!=null&&age>=26.5){call='Sell';why=pr+' with starters averaging '+age.toFixed(1)+' years. Move veterans for picks and youth.'}
+ else if(str<=.34){call='Build';why=pr+(age?', starters averaging '+age.toFixed(1)+' years':'')+'. Keep the young core and add picks.'}
+ else {call='Retool';why=pr+'. Keep the core, sell aging depth, decide at the deadline.'}
+ return {...base,rank,w,l,t,age,call,why,issues,roster:me.players||[],starters,lineup:slots.map((x,i)=>({slot:lab(x),pid:starters[i],a:avg(starters[i])}))};
+}
+
+async function loadLive(u){
+ say('<b>Finding '+esc(u)+'</b><small>Asking Sleeper for your account.</small>');
+ const state=await get('/state/nfl');
+ let user=null;try{user=await get('/user/'+encodeURIComponent(u.trim().toLowerCase()))}catch(e){if(e.status!==404&&e.status!==400)throw e}
+ if(!user||!user.user_id)throw new Error('No Sleeper user named "'+u+'". Check the spelling.');
+ const season=state.league_season||state.season,week=Number(state.display_week||state.week||0);
+ const inSeason=(state.season_type==='regular'||state.season_type==='post')&&week>1;
+ const weeks=[];if(inSeason)for(let w=week-1;w>=Math.max(1,week-4);w--)weeks.push(w);
+ const leagues=((await get('/user/'+user.user_id+'/leagues/nfl/'+season))||[]).slice(0,40);
+ const P=await players();let done=0;
+ const L=await pool(leagues,4,async lg=>{
+  const rosters=await get('/league/'+lg.league_id+'/rosters');
+  const mus=await Promise.all(weeks.map(w=>get('/league/'+lg.league_id+'/matchups/'+w).catch(()=>[])));
+  done++;say('<b>Reading your leagues</b><small>'+done+' of '+leagues.length+' done</small>');
+  return build(lg,rosters,mus,user.user_id,P,inSeason);
+ });
+ return {user:{name:user.display_name||user.username},season,week,inSeason,live:true,at:new Date(),leagues:L,P};
+}
+
+function demo(){
+ const D=[['d1','Marcus Talley','QB','KC',27,'',22.4],['d2','Deshawn Okafor','QB','DET',31,'',18.9],['d3','Riley Brandt','QB','SEA',24,'',17.1],['d4','Theo Castellano','QB','NYJ',34,'Questionable',12.6],['d5','Jalen Whitfield','RB','ATL',23,'',17.8],['d6','Andre Pruitt','RB','SF',28,'Out',15.6],['d7','Corey Vance','RB','CIN',25,'',13.9],['d8','Malik Dorsey','RB','HOU',22,'',12.1],['d9','Trent Ashby','RB','DAL',29,'Doubtful',10.4],['d10','Isaiah Monroe','RB','LAR',26,'',9.8],['d11','Bo Kessler','RB','TEN',31,'',7.5],['d12','Kendrick Lyle','WR','MIN',24,'',19.6],['d13','Darius Fenwick','WR','MIA',27,'',16.4],['d14','Tyree Halston','WR','PHI',30,'',14.7],['d15','Owen Pickett','WR','GB',23,'',13.5],['d16','Javon Merritt','WR','LAC',25,'',12.2],['d17','Caleb Rourke','WR','NE',29,'IR',11.0],['d18','Nico Albright','WR','ARI',22,'',9.4],['d19','Sterling Hayes','WR','PIT',32,'',8.1],['d20','Elijah Booker','WR','JAX',26,'',18.2],['d21','Grant Ellery','TE','BAL',26,'',13.2],['d22','Wes Thornton','TE','LV',30,'',8.7],['d23','Jace Delacroix','TE','IND',23,'',7.9],['d24','Harlan Briggs','K','CHI',29,'',8.4],['d25','Denver defense','DEF','DEN',null,'',7.6],['d26','Pierce Galloway','RB','NO',24,'',11.7],['d27','Xavier Cole','WR','CAR',21,'',6.8],['d28','Mason Rudd','TE','CLE',33,'',6.1],['d29','Felix Ortega','K','TB',31,'',7.9],['d30','Baltimore defense','DEF','BAL',null,'',9.1]];
+ const P={},A={};D.forEach(x=>{P[x[0]]=[x[1],x[2],x[3],x[4],x[5],x[2]];A[x[0]]=x[6]});
+ const S8=['QB','RB','RB','WR','WR','TE','FLEX','SUPER_FLEX'],S9=['QB','RB','RB','WR','WR','TE','FLEX','K','DEF'];
+ const L=[['demo1','Bayou Dynasty Syndicate',2,0,12,2,9,4,['QB','RB','RB','WR','WR','TE','FLEX','FLEX'],['d1','d5','d6','d12','d13','d21','d7','d14'],['d20','d26','d18'],[],[]],
+  ['demo2','Gridiron Grinders SF',2,0,12,10,4,9,S8,['d2','d9','d11','d14','d19','d22','d10','d4'],['d3','d15','d27'],[],[]],
+  ['demo3','Cul de Sac Classic',0,0,10,3,8,5,S9,['d1','d5','d8','d12','d16','d23','0','d24','d25'],['d7','d18'],[],[]],
+  ['demo4','Taxi Squad Mafia',2,0,14,13,3,10,S8,['d3','d8','d26','d12','d15','d23','d18','d5'],['d28'],[],['d27']],
+  ['demo5','Best Ball Lab',0,1,12,5,7,6,['QB','RB','RB','WR','WR','TE','FLEX'],['d1','d5','d7','d13','d20','d21','d16'],['d10'],[],[]],
+  ['demo6','Old Money Keeper',1,0,12,6,7,6,S9,['d2','d7','d9','d13','d14','d21','d20','d29','d30'],['d10','d16','d11'],['d17'],[]]];
+ const dev=[-2,1.5,.3,.2];
+ const leagues=L.map(([id,name,type,bb,n,rank,w,l,slots,st,bn,res,taxi])=>{
+  const all=[...st.filter(p=>p!=='0'),...bn,...res,...taxi];
+  const rosters=Array.from({length:n},(_,i)=>{const v=1540-i*33.5;return {roster_id:i+1,owner_id:'o'+i,settings:{fpts:Math.floor(v),fpts_decimal:Math.round(v%1*100)}}});
+  const me=rosters[rank-1];Object.assign(me,{owner_id:'u_demo',starters:st,players:all,reserve:res,taxi});Object.assign(me.settings,{wins:w,losses:l});
+  const mus=dev.map((_,k)=>[{roster_id:me.roster_id,players_points:Object.fromEntries(all.map((p,j)=>[p,Math.max(0,A[p]+dev[(k+j)%4])]))}]);
+  return build({league_id:id,name,demo:true,total_rosters:n,roster_positions:[...slots,'BN','BN','BN'],settings:{type,best_ball:bb}},rosters,mus,'u_demo',P,true);
+ });
+ return {user:{name:'Sample manager'},season:'2026',week:14,inSeason:true,live:false,at:new Date(),leagues,P};
+}
+
+const nm=pid=>M.P[pid]?M.P[pid][0]:'Player '+pid;
+const inj=pid=>M.P[pid]?M.P[pid][4]:'';
+const meta=pid=>M.P[pid]?M.P[pid][1]+' '+M.P[pid][2]:'';
+const dk=()=>'cc_done_'+M.season+'_'+M.week;
+function queue(open){const d=store.get(dk(),{}),out=[];open.forEach(l=>l.issues.forEach(x=>{const key=l.id+'|'+x.text;out.push({...x,l,key,done:!!d[key]})}));return out.sort((a,b)=>(a.done-b.done)||(b.sev-a.sev)||a.l.name.localeCompare(b.l.name))}
+const injTag=p=>{const j=inj(p);return j?' <span class="tag">'+esc(j)+'</span>':''};
+
+function card(l){
+ if(l.none)return '<article class="blk"><div class="wt w-Win">No team<small>'+esc(l.fmt)+'</small></div><div class="bd"><h3>'+esc(l.name)+'</h3><p class="why mut">You don\'t own a roster in this league.</p></div></article>';
+ const k=l.call.split(' ')[0],c=s=>l.issues.filter(i=>i.sev===s).length,a=c(3),b=c(2),u=c(1);
+ let chips=(a?'<span class="chip s3">'+a+' to fix now</span>':'')+(b?'<span class="chip s2">'+b+' to watch</span>':'')+(u?'<span class="chip s1">'+u+' upgrade'+(u>1?'s':'')+'</span>':'');
+ if(!chips)chips='<span class="chip ok">'+(l.fmt==='Best ball'?'Lineup sets itself':'Lineup clean')+'</span>';
+ const iss=l.issues.length?'<ul class="iss">'+l.issues.map(i=>'<li class="s'+i.sev+'"><strong>'+esc(i.text)+'</strong><span>'+esc(i.why)+'</span></li>').join('')+'</ul>':'';
+ const rows=l.lineup.map(r=>'<tr><td>'+esc(r.slot)+'</td><td>'+(r.pid&&r.pid!=='0'?esc(nm(r.pid))+' <span class="mut">'+esc(meta(r.pid))+'</span>'+injTag(r.pid):'<em class="s3">Empty</em>')+'</td><td class="n">'+(r.a!=null?r.a.toFixed(1):'')+'</td></tr>').join('');
+ return '<article class="blk"><div class="wt w-'+k+'">'+esc(l.call)+'<small>'+esc(l.fmt)+' · '+l.n+' teams</small></div><div class="bd"><h3>'+esc(l.name)+'</h3>'+
+  '<div class="stats"><div><b>'+l.w+'</b><span>Wins</span></div><div><b>'+l.l+'</b><span>Losses</span></div><div><b>'+ord(l.rank)+'</b><span>Points, of '+l.n+'</span></div></div>'+
+  '<p class="why">'+esc(l.why)+'</p><div class="chips">'+chips+'</div>'+
+  '<details><summary>Lineup and moves</summary>'+iss+(rows?'<table><thead><tr><th>Slot</th><th>Starter</th><th class="n">Pts a week</th></tr></thead><tbody>'+rows+'</tbody></table>':'')+
+  '<a class="go" href="'+esc(l.link)+'" target="_blank" rel="noopener">Open in Sleeper</a></details></div></article>';
+}
+function lock(l){const T=TIERS[tier],up=tier==='free'?'Season Pass covers up to 10 leagues and Grinder covers every one.':'Grinder Pass covers every league you run.';
+ return '<article class="blk"><div class="wt w-Lock">Locked<small>'+esc(l.fmt)+' · '+l.n+' teams</small></div><div class="bd"><h3>'+esc(l.name)+'</h3><p class="why mut">'+esc(T.name)+' tracks '+T.cap+' leagues. '+up+'</p><button class="btn" type="button" data-plans>See plans</button></div></article>'}
+
+function board(open,shut){
+ if(!M.leagues.length)return '<div class="empty"><p class="lead">No NFL leagues for '+esc(M.season)+'</p><p class="mut">Sleeper shows no leagues for this account this season.</p></div>';
+ const q=queue(open).filter(x=>!x.done).length,cont=open.filter(l=>l.call==='Contend').length;
+ return '<p class="lead">'+(q?q+' move'+(q>1?'s':'')+' waiting':'Every lineup is set')+' across '+open.filter(l=>!l.none).length+' league'+(open.filter(l=>!l.none).length===1?'':'s')+'</p><p class="mut">'+(cont?cont+' contending · ':'')+'Week '+esc(M.week)+' · lineup math uses each league\'s own scoring over the last 4 weeks</p><div class="grid">'+open.map(card).join('')+shut.map(lock).join('')+'</div>';
+}
+function qview(open){
+ const q=queue(open),left=q.filter(x=>!x.done).length;
+ if(!q.length)return '<div class="empty"><p class="lead">Nothing to move this week</p><p class="mut">No empty slots, injured starters or clear upgrades in the leagues you track.</p></div>';
+ return '<p class="lead">'+left+' of '+q.length+' moves left</p><p class="mut">Most urgent first. Tick a move after you make it in Sleeper; ticks reset each week.</p><ul class="q">'+q.map(x=>'<li class="'+(x.done?'done':'')+'"><i class="b8 s'+x.sev+'"></i><div class="tx"><em>'+esc(x.l.name)+'</em><strong>'+esc(x.text)+'</strong><span>'+esc(x.why)+'</span></div><div class="act"><a class="btn ghost" href="'+esc(x.l.link)+'" target="_blank" rel="noopener">Open in Sleeper</a><label class="ck"><input type="checkbox" data-k="'+esc(x.key)+'"'+(x.done?' checked':'')+'>Done</label></div></li>').join('')+'</ul>';
+}
+function xview(open){
+ if(!TIERS[tier].exp)return '<div class="panel"><h2>Exposure comes with Season Pass</h2><p>See every player you hold in more than one league, how many of those rosters start him, and which injuries hit you twice.</p><button class="btn" type="button" data-plans>See plans</button></div>';
+ const mine=open.filter(l=>!l.none),N=mine.length,map={};
+ mine.forEach(l=>new Set(l.roster).forEach(p=>{const e=map[p]||(map[p]={p,n:0,s:0,ls:[]});e.n++;e.ls.push(l.name);if(l.starters.includes(p))e.s++}));
+ const rows=Object.values(map).filter(e=>e.n>=2).sort((a,b)=>b.n-a.n||b.s-a.s||nm(a.p).localeCompare(nm(b.p)));
+ if(!rows.length)return '<div class="empty"><p class="lead">No player sits on more than one roster</p><p class="mut">Your leagues share no players, so one injury can only hurt you once.</p></div>';
+ const hurt=rows.filter(e=>OUT.includes(inj(e.p))||inj(e.p)==='Doubtful');
+ return '<p class="lead">Biggest bet: '+esc(nm(rows[0].p))+', on '+rows[0].n+' of '+N+' rosters</p><p class="mut">Players you hold in 2 or more of the '+N+' leagues you track.</p>'+
+  (hurt.length?'<p class="watch"><b>Injury watch.</b> '+hurt.map(e=>esc(nm(e.p))+' ('+esc(inj(e.p))+') sits on '+e.n+' of your rosters').join('. ')+'.</p>':'')+
+  '<ul class="xl">'+rows.map(e=>{const pc=Math.round(e.n/N*100);return '<li><div><b>'+esc(nm(e.p))+'</b> <span class="mut">'+esc(meta(e.p))+'</span>'+injTag(e.p)+'<small>'+e.ls.map(esc).join(', ')+'</small></div><div class="how"><div class="mrow"><div class="meter"><i style="width:'+pc+'%"></i></div><span>'+e.n+' of '+N+' rosters ('+pc+'%)</span></div><small>Starting in '+e.s+' of '+e.n+'</small></div></li>'}).join('')+'</ul>';
+}
+
+function render(){
+ if(!M)return;
+ const T=TIERS[tier],open=M.leagues.slice(0,T.cap),shut=M.leagues.slice(T.cap);
+ document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===tier)));
+ const time=M.at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ say(M.live?'<b>Live from Sleeper · '+esc(M.user.name)+'</b><small>'+esc(M.season)+' season, week '+esc(M.week)+' · '+M.leagues.length+' leagues found · updated '+esc(time)+'</small>':'<b>Sample leagues</b><small>'+esc(M.season)+' season, week '+esc(M.week)+' · made-up players and results</small>');
+ $('#rf').hidden=!M.live;
+ const left=queue(open).filter(x=>!x.done).length;$('#qn').textContent=left;$('#qn').hidden=!left;
+ const h=location.hash.slice(1),v=['board','queue','exposure'].includes(h)?h:'board';
+ document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ $('#view').innerHTML=v==='queue'?qview(open):v==='exposure'?xview(open):board(open,shut);
+}
+function note(kind){
+ const t={sample:'<b>Sample leagues with made-up players.</b> Enter your Sleeper username above to load your own.',blocked:'<b>Sample leagues with made-up players.</b> This preview inside Claude blocks outside connections, so live Sleeper data can\'t load here. Open the beta link to connect your own leagues.'}[kind];
+ $('#note').innerHTML=t?'<p class="note">'+t+'</p>':'';
+}
+function useDemo(kind){M=demo();mode='sample';note(kind);render()}
+async function go(u){
+ if(busy||!u.trim())return;busy=true;$('#go').disabled=true;$('#err').textContent='';
+ try{M=await loadLive(u);mode='live';store.set('cc_user',u.trim());note('');render()}
+ catch(e){
+  if(e.name==='TypeError'||e.name==='AbortError'){$('#err').textContent=csp?'This preview inside Claude blocks outside connections. Open the beta link to connect.':'Couldn\'t reach Sleeper. Check your connection and try again.';if(mode!=='live')useDemo(csp?'blocked':'sample')}
+  else{$('#err').textContent=e.message;if(M)render();else useDemo('sample')}
+ }
+ finally{busy=false;$('#go').disabled=false}
+}
+
+$('#pv').hidden=BETA;$('#beta').hidden=!BETA;
+const sheet=$('#sheet');
+const openPlans=()=>{sheet.classList.add('on');$('#x').focus()},closePlans=()=>sheet.classList.remove('on');
+$('#f').addEventListener('submit',e=>{e.preventDefault();go($('#u').value)});
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tier=b.dataset.t;store.set('cc_tier',tier);render()});
+document.addEventListener('click',e=>{if(e.target.closest('[data-plans]'))openPlans();else if(e.target===sheet||e.target.id==='x')closePlans()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePlans()});
+$('#share').addEventListener('click',async()=>{const b=$('#share'),url=location.href.split('#')[0];try{if(navigator.share){await navigator.share({title:'Command Center beta',text:'Every Sleeper league on one call sheet. Free beta.',url});return}await navigator.clipboard.writeText(url);b.textContent='Link copied'}catch(e){if(e&&e.name==='AbortError')return;b.textContent=url}setTimeout(()=>{b.textContent='Share the beta'},4000)});
+$('#rf').addEventListener('click',()=>{const u=store.get('cc_user','');if(u)go(u)});
+$('#view').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;const d=store.get(dk(),{});if(e.target.checked)d[k]=1;else delete d[k];store.set(dk(),d);render()});
+addEventListener('hashchange',render);
+
+const saved=store.get('cc_user','');
+if(saved){$('#u').value=saved;go(saved)}
+else{useDemo('sample');get('/state/nfl').catch(()=>{if(mode==='sample')note('blocked')})}
+}
+</script>
+</body>
+</html>
