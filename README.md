@@ -1,9 +1,11 @@
 # Command Center (free beta)
 
-Every Sleeper league on one call sheet: a board with a contend, retool, sell or build call per league, one move queue across all leagues, and player exposure across rosters.
+Every Sleeper league on one screen: lineups to fix before kickoff, title odds, moves ranked by what they add, matchups with game plans, and player and defender research.
 
-Open the beta: https://texasjt70-hub.github.io/Command-center-beta/
+Beta: https://texasjt70-hub.github.io/Command-center-beta/ (passcode required; the page and its data are encrypted)
 
-How it works: you type a Sleeper username and the page reads that account's leagues from Sleeper's public, read-only API, straight from your browser. There is no server, no login and no password. The player list is cached on your device for a day. Moves are made in the Sleeper app through the Open in Sleeper links.
+Lite version, for any Sleeper username: https://texasjt70-hub.github.io/Command-center-beta/lite/
 
-Beta terms: free, every league unlocked, no payments. Command Center is an independent project and is not affiliated with Sleeper.
+Data: Sleeper (public, read-only API), ESPN (kickoff times), FantasyCalc (trade values), FantasyPros consensus rankings via DynastyProcess, and nflverse (injury reports, schedule, box scores, snap counts, play by play). Moves are made in the Sleeper app.
+
+Copyright (c) 2026 Jeff TenEyck. All rights reserved. See LICENSE. Command Center is not affiliated with Sleeper.
